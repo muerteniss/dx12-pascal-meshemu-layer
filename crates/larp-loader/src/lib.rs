@@ -26,6 +26,8 @@ mod console_insn;
 mod crash;
 mod parachute_guard;
 mod script_guard;
+mod frame_pools;
+pub mod engine_tweaks;
 mod script_report;
 mod detour;
 pub mod ps5_rumble;
@@ -50,6 +52,7 @@ pub use crash::{
 };
 pub use parachute_guard::enable_parachute_guard;
 pub use script_guard::{enable_script_guard, script_guard_notice};
+pub use frame_pools::wait_for_frame_pools;
 pub use after::call_after;
 pub use detour::{DetourError, call_site, call_stub, detour, near_data, patch, replace};
 pub use prepare::{PrepareError, PreparedImage, prepare};

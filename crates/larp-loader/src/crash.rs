@@ -402,6 +402,9 @@ pub(crate) unsafe extern "system" fn handler(info: *mut EXCEPTION_POINTERS) -> i
         }
     }
     // SAFETY: the system passes valid exception pointers.
+    if unsafe { crate::frame_pools::waited_for_a_pool(info) } {
+        return -1;
+    }
     if unsafe { emulate_amd_only(info) } {
         return -1; // EXCEPTION_CONTINUE_EXECUTION
     }

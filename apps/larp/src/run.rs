@@ -277,6 +277,9 @@ pub fn run(
     } else if larp_loader::enable_script_guard(&hash, image.base()) {
         tracing::info!("script guard on");
     }
+    if !std::env::var("LARP_FRAME_POOL_WAIT").is_ok_and(|v| v.trim() == "0") { let _ = larp_loader::wait_for_frame_pools(&hash, image.base()); }
+    // SAFETY: image.base() is verified build 1.0.2.1 before execution.
+    unsafe { larp_loader::engine_tweaks::enable_engine_tweaks(image.base(), &hash); }
     larp_loader::log_crashes_to(temp.with_file_name("crashes.log"));
     larp_hle::modules::kernel::report_host_aborts();
     larp_hle::modules::kernel::save_pipelines_on_console_close();
