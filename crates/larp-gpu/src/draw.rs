@@ -6171,7 +6171,7 @@ impl State {
             crate::rootsize::used(true, a, 0, len, s.left(a));
             s.refresh(list, a, len, Ask::sizeless(Who::RootUav));
             if writes {
-                s.gpu_writes(list, a, len);
+                declare_uav_writes(list, s, a, len, self.pipeline);
             }
         };
         let heap = match self.heaps[0] {
@@ -6553,7 +6553,7 @@ impl State {
         // span is already refreshed at most once a frame (including unwatched
         // memory, which must be refreshed every frame so streamed geometry is
         // never drawn from stale buffers).
-        let needs_owned_use = |shadow: &crate::shadow::Shadow| {
+        let needs_owned_use = |shadow: &std::sync::Arc<crate::shadow::Shadow>| {
             cfg!(feature = "diagnostics") || shadow.fed() || shadow.has_uploaded()
         };
         let mut held_fallback = false;
@@ -8240,7 +8240,7 @@ impl State {
                 crate::nullviews::note(why, u.slot, u.table_offset_dwords, &view);
             }
             // Sampler-only path, no buffer upload to resolve.
-            let _ = readable(list, u.kind, &view, None);
+            ACTIVE_PIPELINE.set(self.pipeline); let _ = readable(list, u.kind, &view, None);
             #[cfg(feature = "diagnostics")]
             if crate::descriptor::host::is_texture_view(&view) {
                 crate::texlevels::bind(std::ptr::from_ref(list) as usize, handle);
@@ -9354,7 +9354,7 @@ impl State {
             self.held.push(HeldResource(resource));
         }
         // The staged path tracks its own readiness in Seen.
-        let steady = if already_readable { None } else { readable(list, kind, &view, None).ok()? };
+        ACTIVE_PIPELINE.set(self.pipeline); let steady = if already_readable { None } else { readable(list, kind, &view, None).ok()? };
         let actual = host.slot_shape(slot);
         if actual == base_shape {
             if steady.is_none() || uav {
@@ -10759,7 +10759,7 @@ impl State {
             return Some(host.title_null());
         };
         let index = self.held_view(heap_key, host, &view).ok()??;
-        readable(list, kind, &view, None).ok()?;
+        ACTIVE_PIPELINE.set(self.pipeline); readable(list, kind, &view, None).ok()?;
         crate::tablefill::add(crate::tablefill::N::ByteViews, 1);
         self.byte_views.insert(key, index);
         Some(index)
@@ -10780,7 +10780,7 @@ impl State {
         kind: ResourceType,
     ) -> Option<u32> {
         let index = self.held_view(heap_key, host, twin).ok()??;
-        readable(list, kind, view, None).ok()?;
+        ACTIVE_PIPELINE.set(self.pipeline); readable(list, kind, view, None).ok()?;
         crate::halves::add(crate::halves::N::Twins, 1);
         Some(index)
     }
@@ -12097,6 +12097,43 @@ fn depth_state(texture: &ID3D12Resource, desc: Option<&D3D12_DEPTH_STENCIL_VIEW_
 /// gets its refresh step, which stands until the list's refreshes are
 /// emptied. Shaders' writes through a copy whose writes do not stay are
 /// declared at every use.
+const CULL_ZONES: [(u64, u64); 3] = [(71 << 20, 6 << 20), (87 << 20, 10 << 20), (107 << 20, 6 << 20)];
+const CULL_MIN_SPAN: u64 = (107 + 6) << 20;
+
+thread_local! {
+    static ACTIVE_PIPELINE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn culler_subrange(pipeline: usize) -> bool {
+    if pipeline == 0 {
+        return false;
+    }
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if !*ON.get_or_init(|| std::env::var_os("LARP_CULL_SUBRANGE").is_none_or(|v| v != "0")) {
+        return false;
+    }
+    static CACHE: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<usize, bool>>> =
+        std::sync::OnceLock::new();
+    let cache = CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    if let Some(&v) = cache.lock().unwrap_or_else(|e| e.into_inner()).get(&pipeline) {
+        return v;
+    }
+    let v = crate::pipeline::is_culler(pipeline as This);
+    cache.lock().unwrap_or_else(|e| e.into_inner()).insert(pipeline, v);
+    v
+}
+
+fn declare_uav_writes(list: &HostList, shadow: &std::sync::Arc<crate::shadow::Shadow>, address: u64, len: u64, pipeline: usize) {
+    let span = shadow.span();
+    if span.1 >= CULL_MIN_SPAN && culler_subrange(pipeline) {
+        for &(off, zlen) in &CULL_ZONES {
+            shadow.gpu_writes(list, span.0 + off, zlen);
+        }
+    } else {
+        shadow.gpu_writes(list, address, len);
+    }
+}
+
 fn readable(
     list: &HostList,
     kind: ResourceType,
@@ -12219,7 +12256,7 @@ fn readable(
             // A shader that cannot store to buffers leaves the range as
             // the title has it: nothing to find afterwards.
             if STORES.get() {
-                shadow.gpu_writes(list, address, len);
+                declare_uav_writes(list, shadow, address, len, ACTIVE_PIPELINE.get());
             } else {
                 #[cfg(feature = "diagnostics")]
                 {

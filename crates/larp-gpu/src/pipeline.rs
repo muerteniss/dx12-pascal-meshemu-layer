@@ -1776,3 +1776,11 @@ mod shed_tests {
         rebalance(r.translated().unwrap());
     }
 }
+
+/// True when any stage of 	his builds or consumes data in the culling chain.
+pub(crate) fn is_culler(this: This) -> bool {
+    if this.is_null() {
+        return false;
+    }
+    pipeline(this).shaders.iter().any(|shader| shader.cull)
+}
