@@ -26,7 +26,7 @@ Full credit and sincere thanks go to the original authors and maintainers whose 
 - **CheatoOfficial & D3D12-Pascal-Layer contributors** â€” maintainers of **CheatoOfficial/D3D12-Pascal-Layer**, which unifies D3D12-Pascal-Layer's CPU/GPU optimizations with full NVIDIA Pascal (GTX 10) support.
 - **cicicitroen & pascal-gtx10 contributors** â€” creators of **cicicitroen/pascal-gtx10**, which pioneered mesh-shader emulation (`meshemu`), indirect-light stand-in, clean ray misses, and Pascal-specific shader lowering.
 - **larpcity & larp contributors** â€” authors of **larpcity/larp**, the foundational open-source Xbox Series compatibility layer (`GPL-3.0-or-later`).
-- **Additional upstream & community contributors:** **JamieTheAnything** (`meshemu`), **AMRIATO**, **VIctory-Hydra** (`ToLIManl`), **beloooo**, **avatarmanz**, **Omnicrash** & **Swordpdf** (`MVFG`), **Marvisak** (`VIctory`), **ivall** (`XCL`), **TrustNo1** (`Darner`), **roystonfernz21** (`CNF-larp-GTA-6`), **gamingwithhomie**, **outcome** (`VI-Ultrawide`), **dashdogy** (`MFG-Unlocker`), **SpaYco** (`OceanDrive`), **GIMZZY**, **LinkoArts** & **ka1qux** (`clancy-larp` script guards), **Jarvis-69**, and **bogdy** (`LARP_STREAM_SPEED_RULE`).
+- **Additional upstream & community contributors:** **JamieTheAnything** (`meshemu`), **AMRIATO**, **VIctory-Hydra** (`ToLIManl`), **beloooo**, **avatarmanz**, **Omnicrash** & **Swordpdf** (`MVFG`), **Marvisak** (`VIctory`), **ivall** (`XCL`), **TrustNo1** (`Darner`), **roystonfernz21** (`CNF-larp-title`), **gamingwithhomie**, **outcome** (`VI-Ultrawide`), **dashdogy** (`MFG-Unlocker`), **SpaYco** (`OceanDrive`), **GIMZZY**, **LinkoArts** & **ka1qux** (`clancy-larp` script guards), **Jarvis-69**, and **bogdy** (`LARP_STREAM_SPEED_RULE`).
 
 ---
 

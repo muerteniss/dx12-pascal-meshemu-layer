@@ -1,4 +1,4 @@
-# AVX1 (Sandy Bridge / Ivy Bridge) title-image translator
+﻿# AVX1 (Sandy Bridge / Ivy Bridge) title-image translator
 
 Static AOT translator used by PascalVODKA's legacy CPU mode (`docs/legacy-avx1-cpu.md`).
 
@@ -19,15 +19,15 @@ py -3.12 -m pip install --user -r tools\ivb\requirements.txt
 py -3.12 tools\ivb\aot_patch_pe.py --game-dir "C:\path\to\game" --out-dir "C:\path\to\vodka-win64\cache\images"
 ```
 
-Options / environment: `--game-dir` (`GTA6_GAME_DIR`), `--out-dir` (`VODKA_IVB_OUT_DIR`), `--prepared-dir` (`VODKA_PREPARED_DIR`, optional folder containing `larp-image-<hash16>.dll` prepared by the runtime; when absent the translator performs the identical preparation in Python, including TLS-callback clearing and the Ultra GI table repair).
+Options / environment: `--game-dir` (`the Xbox Series title_GAME_DIR`), `--out-dir` (`VODKA_IVB_OUT_DIR`), `--prepared-dir` (`VODKA_PREPARED_DIR`, optional folder containing `larp-image-<hash16>.dll` prepared by the runtime; when absent the translator performs the identical preparation in Python, including TLS-callback clearing and the Ultra GI table repair).
 
 ## Files
 
-- `aot_patch_pe.py` — PE driver: `.pdata` + leaf-gap decoding, in-place rewrites, trampoline section, `LoadLibraryExW` check.
+- `aot_patch_pe.py` â€” PE driver: `.pdata` + leaf-gap decoding, in-place rewrites, trampoline section, `LoadLibraryExW` check.
 - `ivb_lower.py` - instruction lowerer (226 forms, including F16C half-float conversions) and its audit tables.
-- `exact_codes.json` — audited instruction-form table.
-- `make-ivb-images.cmd` — Windows wrapper.
-- `scan_legacy_pe.py` — PE audit for unsupported/BMI2 (`shlx`/`shrx`/`bzhi`/`pdep`/`pext`) code (e.g. `py -3.12 tools\ivb\scan_legacy_pe.py d3d12.dll`).
+- `exact_codes.json` â€” audited instruction-form table.
+- `make-ivb-images.cmd` â€” Windows wrapper.
+- `scan_legacy_pe.py` â€” PE audit for unsupported/BMI2 (`shlx`/`shrx`/`bzhi`/`pdep`/`pext`) code (e.g. `py -3.12 tools\ivb\scan_legacy_pe.py d3d12.dll`).
 
 ## Scope and caveats
 

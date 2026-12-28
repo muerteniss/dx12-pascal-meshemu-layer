@@ -1,4 +1,4 @@
-//! In-memory RAGE 9 Engine Graphical Tweaks (`0x6F8` settings block hook) for GTA VI `1.0.2.1`.
+﻿//! In-memory RAGE 9 Engine Graphical Tweaks (`0x6F8` settings block hook) for the Xbox Series title `1.0.2.1`.
 //!
 //! Hooks `frame_settings_mgr_apply(manager, block, flag)` at RVA `0x1D7_0C40` (credited to
 //! TrustNo1/Darner & CoinTosser/Hustler, GPL-3.0-or-later) to lower hidden engine-side graphics,
