@@ -64,18 +64,18 @@ unsafe fn patch_settings_block(block: *mut u8, mode: u8) {
         // Tier 1 (`low`): safe high-impact GPU/VRAM savings for 2-8 GB GPUs.
         write_i32(block, 0x4a8, 0); // global_illumination_quality = low
         write_i32(block, 0x4b4, 0); // lighting_quality = low
-        write_i32(block, 0x4bc, 0); // mirror_quality = low
+        // 0x4bc mirror_quality kept
         write_i32(block, 0x4c0, 0); // particle_quality = low
-        write_i32(block, 0x4c4, 0); // reflection_quality = low
-        write_i32(block, 0x4d0, 0); // tessellation = low
+        // 0x4c4 reflection_quality kept
+        // 0x4d0 tessellation kept
         write_i32(block, 0x4d8, 0); // volumetrics_quality = low
         write_i32(block, 0x4f8, 0); // bvh_quality = low
         write_i32(block, 0x500, 0); // decal_quality = low
-        write_i32(block, 0x508, 0); // deepsurface_quality = low
+        // 0x508 deepsurface_quality kept
         write_i32(block, 0x514, 0); // fur_display_quality = low
         write_i32(block, 0x51c, 0); // hair_gpu_memory_budget = low
         write_i32(block, 0x520, 0); // hair_simulation_quality = low
-        write_i32(block, 0x584, 0); // pom_quality = low
+        // 0x584 pom_quality kept
         write_i32(block, 0x588, 0); // rt_directional_shadows = low
         write_i32(block, 0x58c, 0); // rt_local_shadows = low
         write_bool(block, 0x590, false); // rt_lod_light_shadows = off
