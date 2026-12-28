@@ -2,6 +2,10 @@
 Tuned for NVIDIA GTX 1080 Ti (11 GB) & AMD Ryzen 5 5600G (6C/12T)
 
 ## Custom Additions in v2.0-pascal-meshemu-layer
+
+- Extended runtime script list & frame-stall guards (+0x3de39f1 and +0x2279daa, LARP_SCRIPT_GUARD=1 by default) for long sessions with heavy script extensions.
+- Zero-hitch driver cache & fed-heap tuning (LARP_DRIVER_CACHE_TRIM=0, LARP_OPT_FEED_UNLOCKED=0, LARP_THIN_PRIORITY=above_normal) eliminating periodic trim stalls during high-speed driving.
+- Full Run-Pascal.cmd restoration with balanced shadow cascades (LARP_TILED_SHADOWS=stripped) and 6C/12T worker caps.
 - Fast near-field mip promotion (WATCH_FRAMES=2, 1500 us budget) + immediate SRV cache invalidation to prevent black/water ground artifacts.
 - Complete-texture mip guard (mips.rs) + startup-locked tessellation toggles (When::Start) + GlobalTableGate & D16_S8 headlight bias.
 - Balanced shadow cascades (LARP_SKIP_SHADOW_MESH=0 + LARP_TILED_SHADOWS=stripped) & portable default Roaming paths in Run-Pascal.cmd.
@@ -345,5 +349,6 @@ D3D12-Pascal-Layer is licensed under **GPL-3.0-or-later**. Third-party source re
 - **D3D12-Pascal-Layer (Official)** â€” by skuza and contributors: D3D12-Pascal-Layer.build Â· git.D3D12-Pascal-Layer.build/skuza/D3D12-Pascal-Layer Â· git.gtahub.st/skuza/D3D12-Pascal-Layer.
 - **D3D12-Pascal-Layer** â€” maintained by CheatoOfficial and contributors: CheatoOfficial/D3D12-Pascal-Layer.
 - **pascal-gtx10** â€” by cicicitroen and contributors: cicicitroen/pascal-gtx10.
+
 
 
