@@ -1,6 +1,12 @@
 ﻿# D3D12 Pascal Compute & Mesh-Shader Layer (v1.0-pascal-meshemu-layer)
 Tuned for NVIDIA GTX 1080 Ti (11 GB) & AMD Ryzen 5 5600G (6C/12T)
 
+## 1. Batch-culler copy-back narrowing (LARP_CULL_SUBRANGE, draw.rs / pipeline.rs): Narrows GPU UAV write tracking on cull-flagged shaders from ~174 MiB to 22 MiB across 3 CULL_ZONES, saving ~152 MB of per-frame CPU copy-back scanning (copying back 0.0 MB / 0.1 ms).
+2. Startup frame pool wait guard (LARP_FRAME_POOL_WAIT, frame_pools.rs / crash.rs): Prevents early int3 (title+0x31F50) crashes when worker threads request a frame pool before title+0x77AE340 finishes initialization.
+3. Opt-in RAGE 9 0x6F8 tweaks (LARP_ENGINE_TWEAKS=0 by default, engine_tweaks.rs): Left disabled by default (opt-in with LARP_ENGINE_TWEAKS=1) for future fork tracking, avoiding interior probe flickering and eye/glass shimmer on Pascal GPUs.
+4. Updated 6C/12T & Pascal tuning (Run-Pascal.cmd, Install.cmd, ambient-live.txt): Sets LARP_SUBRENDER_WORKERS=5, LARP_HEAP_PASS_HELPERS=1, LARP_PIPELINE_WORKERS=1, LARP_OPT_FEED_UNLOCKED=0, progressive shadow cascades (LARP_SKIP_SHADOW_MESH=0), and clean ambient lighting (once=0, raymiss=0, self=0.25, calm=0.85).
+
+
 ## Custom Additions in v1.0-pascal-meshemu-layer
 - Fast near-field mip promotion (WATCH_FRAMES=2, 1500 us budget) + immediate SRV cache invalidation to prevent black/water ground artifacts.
 - Complete-texture mip guard (mips.rs) + startup-locked tessellation toggles (When::Start) + GlobalTableGate & D16_S8 headlight bias.
