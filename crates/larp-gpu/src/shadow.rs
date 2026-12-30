@@ -1,4 +1,4 @@
-//! Host copies of title buffers (decision 0007, step 3 and "Copies of title
+﻿//! Host copies of title buffers (decision 0007, step 3 and "Copies of title
 //! memory"). Title buffers are title memory, which the host GPU cannot
 //! read, so a buffer a draw uses gets a persistent host buffer of its size
 //! on first use (system memory shaders may also write), and the ranges each
@@ -3788,7 +3788,7 @@ impl Shadow {
         bytes
     }
 
-    /// Copies title memory `[from, to)`, cut to the buffer, into the copy —
+    /// Copies title memory `[from, to)`, cut to the buffer, into the copy â€”
     /// never the sub-ranges a taken buffer holds (issue #266): the title no
     /// longer keeps the GPU's bytes there, so copying them would put stale
     /// bytes over the copy (and `card_changed` would then send them up).

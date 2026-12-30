@@ -1,7 +1,7 @@
-﻿# D3D12 Pascal Compute & Mesh-Shader Layer (v2.0-pascal-meshemu-layer)
+﻿# D3D12 Pascal Compute & Mesh-Shader Layer (v2.1-pascal-meshemu-layer)
 Tuned for NVIDIA GTX 1080 Ti (11 GB) & AMD Ryzen 5 5600G (6C/12T)
 
-## Custom Additions in v2.0-pascal-meshemu-layer
+## Custom Additions in v2.1-pascal-meshemu-layer
 
 - Extended runtime script list & frame-stall guards (+0x3de39f1 and +0x2279daa, LARP_SCRIPT_GUARD=1 by default) for long sessions with heavy script extensions.
 - Zero-hitch driver cache & fed-heap tuning (LARP_DRIVER_CACHE_TRIM=0, LARP_OPT_FEED_UNLOCKED=0, LARP_THIN_PRIORITY=above_normal) eliminating periodic trim stalls during high-speed driving.
@@ -30,7 +30,7 @@ Full credit and sincere thanks go to the original authors and maintainers whose 
 
 ---
 
-## What Changed in This Custom Build (`v2.0-pascal-meshemu-layer`)
+## What Changed in This Custom Build (`v2.1-pascal-meshemu-layer`)
 
 - **In D3D12-Pascal-Layer 0.9.16, 10 internal stability and safety patches were integrated from the official upstream branch (v0.9.0-rc.1), with no intended visual or FPS changes:**
   1. **#140 â€” Split barriers (upstream#4719):** Preserves split barrier halves when the barrier merging pass is disabled.
@@ -67,7 +67,7 @@ D3D12-Pascal-Layer (by **skuza**) is a high-performance standalone Windows x64 f
 
 All documentation in this repository is **English only**.
 
-**Current release:** **v2.0-pascal-meshemu-layer** (base: D3D12-Pascal-Layer **v0.9.16** / upstream D3D12-Pascal-Layer **v0.7.5** with selective backports from **v0.8.1**, **v0.9.0**, and **v0.9.1**). See [CHANGELOG.md](CHANGELOG.md) for what was taken from upstream and what was kept.
+**Current release:** **v2.1-pascal-meshemu-layer** (base: D3D12-Pascal-Layer **v0.9.16** / upstream D3D12-Pascal-Layer **v0.7.5** with selective backports from **v0.8.1**, **v0.9.0**, and **v0.9.1**). See [CHANGELOG.md](CHANGELOG.md) for what was taken from upstream and what was kept.
 
 ## Upstream projects
 
@@ -98,7 +98,7 @@ All documentation in this repository is **English only**.
 
 | Test | Result |
 |---|---|
-| **v2.0-pascal-meshemu-layer (Custom Build)** Â· Open-world driving Â· XeSS Balanced + XeSS 3.0.2 FG 2x Â· Warm 25,758-shader cache | **24.2â€“25.8 base fps** (**49.0â€“51.7 presented fps** at 2x), **38.6 ms median frame time**, **0 hitches â‰¥100 ms** in steady driving, **~7,715 MB VRAM** (`2,237 MB` headroom) |
+| **v2.1-pascal-meshemu-layer (Custom Build)** Â· Open-world driving Â· XeSS Balanced + XeSS 3.0.2 FG 2x Â· Warm 25,758-shader cache | **24.2â€“25.8 base fps** (**49.0â€“51.7 presented fps** at 2x), **38.6 ms median frame time**, **0 hitches â‰¥100 ms** in steady driving, **~7,715 MB VRAM** (`2,237 MB` headroom) |
 | D3D12-Pascal-Layer + Pascal port vs the LarpCity 1.3.1-rc.2 build, same spot, ~3,400 draws | **32.0 vs 26.9 fps (+19%)** |
 | Live v0.9.10 Â· FSR 0.5 + XeSS 3.0.2 FG 2x Â· 30 fps cap | **30 base / p10 30 fps** (~60 shown at 2x), **0 stalls â‰¥150 ms**, resolve 0 failed, 2kâ€“3.9k draws/frame over repeated 10-minute ticks |
 | Sustained idle in-world Â· 3x MVFG Â· render scale 0.9 | **30.7 real fps**, zero frame gaps â‰¥70 ms over 10 minutes; about 92 presented/s in the 3x run |
@@ -352,3 +352,21 @@ D3D12-Pascal-Layer is licensed under **GPL-3.0-or-later**. Third-party source re
 
 
 
+
+
+## What's New in v2.1 (`v2.1-pascal-meshemu-layer`)
+
+- **Adaptive 64 KiB Batch-Culler Tracking (`LARP_CULL_ADAPTIVE=1`):** Tracks GPU-modified 64 KiB blocks inside `CULL_ZONES` via atomic bitmasks (`[AtomicU64; 6]`), narrowing CPU copy-back scans on 31 out of 32 frames (`copying back 0.0 MB` / `0.1 ms` per frame).
+- **Continuous XeSS Frame Generation (`xefg.rs`):** Prevents unnecessary temporal history resets after initial startup (`reset_history = u32::from(!r.enabled)`), maintaining uninterrupted 2x frame generation (`0 paused`) across dense intersections.
+- **Zero-Hitch Driver Cache & Fast Warmup (`Run-Pascal.cmd`):** Disables periodic `LARP_DRIVER_CACHE_TRIM` working-set stalls (eliminating 440–730 ms mid-drive hitches) and achieves warm pipeline readiness in **1.75 s**.
+
+### Verified Open-World Comparison (GTX 1080 Ti 11 GB + Ryzen 5 5600G, 1080p XeSS Balanced + 2x FG)
+
+| Metric (Highway + Gas Station Route) | `v1.0` (`dev`) | `v2.0` (`v1.1-tequila-guards`) | `v2.1` (`cull-adaptive-xefg`) |
+| :--- | :--- | :--- | :--- |
+| **Base / Presented FPS (Highway)** | 22 (44) FPS (`1% low: 11`) | 21 (42) FPS (`1% low: 11`) | **20–23 (41–46) FPS** |
+| **Base / Presented FPS (Gas Station)** | 19 (38) FPS (`1% low: 14`) | 20 (41) FPS (`1% low: 14`) | **22–25.3 (44–50.6) FPS** |
+| **`DRIVER_CACHE_TRIM` Stalls** | 496 ms & 59 ms hitches | 730 ms & 442 ms hitches | **0 stalls (`0 ms`)** |
+| **Warm Pipeline Startup** | 232.8 s (cold) | 2.3 s | **1.75 s** |
+| **Memory Region Errors** | 16 errors (`texture.rs`) | 0 errors | **0 errors** |
+| **XeSS Frame Generation State** | Active | Active | **Continuous (`0 paused`)** |

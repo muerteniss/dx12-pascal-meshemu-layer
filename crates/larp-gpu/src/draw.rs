@@ -1,4 +1,4 @@
-//! Draws on the host GPU (decision 0007, step 3). A list keeps the state
+﻿//! Draws on the host GPU (decision 0007, step 3). A list keeps the state
 //! the title sets for its draws (pipeline, descriptor heaps, root
 //! arguments, vertex and index buffers, targets); each draw then brings the
 //! host list up to date: the host pipeline and our root signature, the
@@ -647,7 +647,7 @@ pub(crate) struct State {
     /// ([`Seen`]).
     seen: Seen,
     /// Root UAVs bound as one-view tables in this list: (title heap, title
-    /// address; 0 for none, 0) → dynamic slot, and the host copy the slot
+    /// address; 0 for none, 0) â†’ dynamic slot, and the host copy the slot
     /// shows: later draws of the list bring that one up to date, whatever
     /// copy the address would find by then (`shadow.rs` `tails`).
     root_uav_slots: crate::host::FastMap<(usize, u64, u64), RootSlot>,
@@ -2693,9 +2693,9 @@ const LIST_MOST: u32 = 1 << 14;
 
 /// How many of the entries of `table`, a handle that lies in `heap`
 /// ([`crate::descriptor::Heap::index`]), lie in the heap: the first so
-/// many. Entry k, at `table` + 32·k, is at or past the heap's start as
+/// many. Entry k, at `table` + 32Â·k, is at or past the heap's start as
 /// `table` is, so it lies in the heap exactly when it is below the heap's
-/// end ([`crate::descriptor::Heap::end`]): when k < ceil((end − table) / 32).
+/// end ([`crate::descriptor::Heap::end`]): when k < ceil((end âˆ’ table) / 32).
 /// Found once for a table, so that no entry's test divides; past these, an
 /// entry has no record (`State::list_entry` names the null slot).
 fn entries_in(heap: &crate::descriptor::Heap, table: u64) -> u32 {
@@ -3353,7 +3353,7 @@ struct Span<T = crate::shadow::Shadow> {
 /// pass ([`Picks`]). A heap's entry is dropped with the heap
 /// ([`forget_heap`]). Without that, entries for destroyed heaps outlive them
 /// for the run, and a recycled `HostHeap` address would reuse stale passes,
-/// slots, spans and copies — the stale state is the worse half of the bug.
+/// slots, spans and copies â€” the stale state is the worse half of the bug.
 static HEAP_PICKS: std::sync::Mutex<Option<std::collections::HashMap<usize, Picks>>> =
     std::sync::Mutex::new(None);
 
@@ -5530,7 +5530,7 @@ impl State {
             self.keep_unk(list, self.host_pipeline, p.pso_unk.as_ref());
         }
         // Hoist per-draw invariant view-heap, live-serial, and epoch setup once
-        // across all stages (VS/MS + PS) instead of repeating it 2–3× per draw.
+        // across all stages (VS/MS + PS) instead of repeating it 2â€“3Ã— per draw.
         let (mut any_lists, mut any_promoted_srvs, mut any_promoted_views, mut any_promoted_cbvs) =
             (false, false, false, false);
         for s in &p.stages {
@@ -9533,7 +9533,7 @@ impl State {
             let reach = (table_plan.named.len() as u32).max(picks.last().map_or(0, |&k| k + 1));
             // Expanded zero-copy standing-table fast path: ~95%+ of binds reuse a
             // standing table without acquiring `thin::table_reading` RwLock,
-            // without `lent` / 2× `built_mut` / 2× 256B `mem::replace`, and
+            // without `lent` / 2Ã— `built_mut` / 2Ã— 256B `mem::replace`, and
             // without calling `stand()`. Handles clean count changes, non-zero
             // `built.owed` with no stage overlap, and non-empty `built.bytes`
             // with no slot-bit overlap.
@@ -12098,6 +12098,86 @@ fn depth_state(texture: &ID3D12Resource, desc: Option<&D3D12_DEPTH_STENCIL_VIEW_
 /// emptied. Shaders' writes through a copy whose writes do not stay are
 /// declared at every use.
 const CULL_ZONES: [(u64, u64); 3] = [(71 << 20, 6 << 20), (87 << 20, 10 << 20), (107 << 20, 6 << 20)];
+const CULL_BLOCK: u64 = 64 << 10;
+const CULL_ZONE_BASE: [usize; 3] = [0, 96, 256];
+const CULL_ZONE_BLOCKS: [usize; 3] = [96, 160, 96];
+static CULL_ACTIVE_BITS: [std::sync::atomic::AtomicU64; 6] =
+    [const { std::sync::atomic::AtomicU64::new(0) }; 6];
+static CULL_ACTIVE_SEEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn cull_adaptive_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("LARP_CULL_ADAPTIVE").is_none_or(|v| v != "0"))
+}
+
+pub(crate) fn note_cull_write(off: u64, len: u64) {
+    if len == 0 || !cull_adaptive_on() {
+        return;
+    }
+    let end = off.saturating_add(len);
+    for (zi, &(zoff, zlen)) in CULL_ZONES.iter().enumerate() {
+        let zend = zoff + zlen;
+        if end <= zoff || off >= zend {
+            continue;
+        }
+        let lo = off.max(zoff) - zoff;
+        let hi = (end.min(zend) - zoff).saturating_sub(1);
+        let b0 = ((lo / CULL_BLOCK) as usize).saturating_sub(1);
+        let b1 = ((hi / CULL_BLOCK) as usize + 1).min(CULL_ZONE_BLOCKS[zi] - 1);
+        let base = CULL_ZONE_BASE[zi];
+        for b in b0..=b1 {
+            let idx = base + b;
+            CULL_ACTIVE_BITS[idx >> 6].fetch_or(1u64 << (idx & 63), std::sync::atomic::Ordering::Relaxed);
+        }
+        CULL_ACTIVE_SEEN.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+fn culler_gpu_writes(shadow: &std::sync::Arc<crate::shadow::Shadow>, list: &HostList) {
+    let start = shadow.span().0;
+    let frame = crate::frame::current();
+    let probe = !cull_adaptive_on()
+        || !CULL_ACTIVE_SEEN.load(std::sync::atomic::Ordering::Relaxed)
+        || frame < 16
+        || frame.is_multiple_of(32);
+    if probe {
+        for &(off, zlen) in &CULL_ZONES {
+            shadow.gpu_writes(list, start + off, zlen);
+        }
+        return;
+    }
+    let bits: [u64; 6] = std::array::from_fn(|i| CULL_ACTIVE_BITS[i].load(std::sync::atomic::Ordering::Relaxed));
+    let mut emitted = false;
+    for (zi, &(zoff, _)) in CULL_ZONES.iter().enumerate() {
+        let base = CULL_ZONE_BASE[zi];
+        let count = CULL_ZONE_BLOCKS[zi];
+        let mut b = 0usize;
+        while b < count {
+            let idx = base + b;
+            if (bits[idx >> 6] >> (idx & 63)) & 1 == 0 {
+                b += 1;
+                continue;
+            }
+            let run_start = b;
+            while b < count {
+                let i2 = base + b;
+                if (bits[i2 >> 6] >> (i2 & 63)) & 1 == 0 {
+                    break;
+                }
+                b += 1;
+            }
+            let off = zoff + (run_start as u64) * CULL_BLOCK;
+            let len = ((b - run_start) as u64) * CULL_BLOCK;
+            shadow.gpu_writes(list, start + off, len);
+            emitted = true;
+        }
+    }
+    if !emitted {
+        for &(off, zlen) in &CULL_ZONES {
+            shadow.gpu_writes(list, start + off, zlen);
+        }
+    }
+}
 const CULL_MIN_SPAN: u64 = (107 + 6) << 20;
 
 thread_local! {
@@ -12126,9 +12206,7 @@ fn culler_subrange(pipeline: usize) -> bool {
 fn declare_uav_writes(list: &HostList, shadow: &std::sync::Arc<crate::shadow::Shadow>, address: u64, len: u64, pipeline: usize) {
     let span = shadow.span();
     if span.1 >= CULL_MIN_SPAN && culler_subrange(pipeline) {
-        for &(off, zlen) in &CULL_ZONES {
-            shadow.gpu_writes(list, span.0 + off, zlen);
-        }
+        culler_gpu_writes(shadow, list);
     } else {
         shadow.gpu_writes(list, address, len);
     }
